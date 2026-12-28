@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>مترجم الفيديو الذكي | AI Subtitles</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151f32;
+      --border: #26354f;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 780px; margin: auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding: 14px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .brand h1 { font-size: 1.3rem; }
+    .brand p { color: var(--muted); font-size: 0.85rem; }
+    .points-box {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 12px;
+    }
+    .points-num { color: var(--accent); font-weight: bold; font-size: 1.05rem; }
+    .btn {
+      background: var(--accent); color: #0b1120; border: none; padding: 9px 14px;
+      border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-success { background: var(--success); color: #052e16; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 16px;
+    }
+    .video-wrap {
+      position: relative; background: #000; border-radius: 12px; overflow: hidden;
+      min-height: 220px; display: flex; align-items: center; justify-content: center;
+      margin-top: 12px;
+    }
+    video { width: 100%; max-height: 360px; display: none; }
+    .subtitle-overlay {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.78); color: #fff; padding: 6px 14px;
+      border-radius: 8px; font-size: 1rem; text-align: center; max-width: 90%;
+      display: none; pointer-events: none;
+    }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+    .plan {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center;
+    }
+    .plan h3 { margin-bottom: 6px; font-size: 1.05rem; }
+    .plan .price { font-size: 1.4rem; color: var(--success); font-weight: bold; margin: 8px 0; }
+    .plan p { font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; }
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      align-items: center; justify-content: center; padding: 16px; z-index: 99;
+    }
+    .modal-content {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; width: 100%; max-width: 420px;
+    }
+    .modal-content input {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0b1120; color: var(--text); margin: 10px 0; font-size: 1rem;
+    }
+    .cash-box {
+      background: #0b1120; border: 1px dashed var(--accent); padding: 12px;
+      border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin: 10px 0;
+    }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>مترجم الفيديو الذكي</h1>
+      <p>ترجمة مباشرة للفيديوهات والأفلام بالذكاء الاصطناعي (الدقيقة = 10 نقاط)</p>
+    </div>
+    <div class="points-box">
+      <span>رصيدك: <span class="points-num" id="pointsVal">100</span> نقطة</span>
+      <button class="btn" onclick="openPlans()">شحن النقط</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <h3>1. اختر فيديو أو فيلم للترجمة</h3>
+    <p class="status">يدعم MP4 وWebM — تحصل على 100 نقطة مجانية يومياً.</p>
+    <input type="file" id="videoInput" accept="video/*" style="margin-top:10px; color:#94a3b8;">
+
+    <div class="video-wrap">
+      <span id="emptyMsg" style="color:#64748b;">ارفع فيديو من جهازك للبدء</span>
+      <video id="player" controls></video>
+      <div class="subtitle-overlay" id="subBox">جاري تجهيز الترجمة...</div>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-success" onclick="startTranslation()">بدء الترجمة المباشرة (10 نقط/دقيقة)</button>
+      <button class="btn btn-outline" onclick="downloadSubtitles()">تحميل ملف الترجمة (SRT)</button>
+    </div>
+    <p class="status" id="msg"></p>
+  </div>
+
+  <div class="card" id="plansSection">
+    <h3>باقات الشحن (فودافون كاش)</h3>
+    <p class="status">اختر الباقة المناسبة لك واضغط شحن، وبعد التحويل أدخل رقمك لتأكيد العملية.</p>
+    <div class="plans">
+      <div class="plan">
+        <h3>الباقة الأساسية</h3>
+        <div class="price">100 جنيه</div>
+        <p>10,000 نقطة<br>(1,000 دقيقة ترجمة)</p>
+        <button class="btn" onclick="selectPlan('10,000 نقطة', 100, 10000)">شحن الباقة</button>
+      </div>
+      <div class="plan">
+        <h3>الباقة المتوسطة</h3>
+        <div class="price">150 جنيه</div>
+        <p>20,000 نقطة<br>(2,000 دقيقة ترجمة)</p>
+        <button class="btn" onclick="selectPlan('20,000 نقطة', 150, 20000)">شحن الباقة</button>
+      </div>
+      <div class="plan">
+        <h3>الباقة الاحترافية</h3>
+        <div class="price">200 جنيه</div>
+        <p>30,000 نقطة<br>(3,000 دقيقة ترجمة)</p>
+        <button class="btn" onclick="selectPlan('30,000 نقطة', 200, 30000)">شحن الباقة</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="payModal">
+    <div class="modal-content">
+      <h3 id="modalTitle">شحن الباقة</h3>
+      <p class="status">حوّل مبلغ <b id="modalPrice" style="color:#22c55e;"></b> جنيه إلى رقم فودافون كاش التالي:</p>
+      <div class="cash-box">
+        <strong id="cashNumber">010XXXXXXXX</strong>
+        <button class="btn" onclick="copyCash()">نسخ الرقم</button>
+      </div>
+      <label class="status">أدخل رقم المحفظة اللي حولت منه:</label>
+      <input type="tel" id="senderPhone" placeholder="مثال: 01012345678">
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button class="btn btn-success" style="flex:1;" onclick="verifyPayment()">تأكيد التحويل</button>
+        <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+      </div>
+      <p class="status" id="payMsg"></p>
+    </div>
+  </div>
+
+  <script>
+    const CASH_NUMBER = '010XXXXXXXX'; // غيّره لرقم فودافون كاش بتاعك
+    document.getElementById('cashNumber').innerText = CASH_NUMBER;
+
+    const today = new Date().toISOString().slice(0, 10);
+    let points = parseInt(localStorage.getItem('ai_sub_points') || '0', 10);
+    const lastDay = localStorage.getItem('ai_sub_last_day');
+
+    if (lastDay !== today) {
+      points += 100;
+      localStorage.setItem('ai_sub_last_day', today);
+      localStorage.setItem('ai_sub_points', points);
+    }
+
+    function updatePointsUI() {
+      document.getElementById('pointsVal').innerText = points;
+    }
+    updatePointsUI();
+
+    const videoInput = document.getElementById('videoInput');
+    const player = document.getElementById('player');
+    const emptyMsg = document.getElementById('emptyMsg');
+    const subBox = document.getElementById('subBox');
+    const msg = document.getElementById('msg');
+
+    videoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      player.src = URL.createObjectURL(file);
+      player.style.display = 'block';
+      emptyMsg.style.display = 'none';
+      msg.innerText = 'تم تحميل الفيديو جاهز للترجمة.';
+    });
+
+    function startTranslation() {
+      if (!player.src) {
+        msg.innerText = 'ارفع فيديو الأول قبل ما تبدأ الترجمة.';
+        return;
+      }
+      if (points < 10) {
+        msg.innerText = 'رصيدك غير كافي (أقل من 10 نقط). اشحن باقة عشان تكمل.';
+        openPlans();
+        return;
+      }
+      points -= 10;
+      localStorage.setItem('ai_sub_points', points);
+      updatePointsUI();
+      subBox.style.display = 'block';
+      subBox.innerText = 'مثال للترجمة المباشرة: هنا هتظهر الترجمة بالعربية وقت تشغيل الفيديو...';
+      player.play();
+      msg.innerText = 'تم خصم 10 نقط وبدأت الترجمة التجريبية.';
+    }
+
+    function downloadSubtitles() {
+      const srt = "1\n00:00:00,000 --> 00:00:04,000\nمرحباً بك في مترجم الفيديو الذكي\n";
+      const blob = new Blob([srt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'subtitles.srt';
+      a.click();
+    }
+
+    let selectedPlan = null;
+    function openPlans() {
+      document.getElementById('plansSection').scrollIntoView({ behavior: 'smooth' });
+    }
+    function selectPlan(name, price, pts) {
+      selectedPlan = { name, price, pts };
+      document.getElementById('modalTitle').innerText = 'شحن ' + name;
+      document.getElementById('modalPrice').innerText = price;
+      document.getElementById('payMsg').innerText = '';
+      document.getElementById('payModal').style.display = 'flex';
+    }
+    function closeModal() {
+      document.getElementById('payModal').style.display = 'none';
+    }
+    function copyCash() {
+      navigator.clipboard.writeText(CASH_NUMBER).then(() => alert('تم نسخ الرقم: ' + CASH_NUMBER));
+    }
+    function verifyPayment() {
+      const phone = document.getElementById('senderPhone').value.trim();
+      const payMsg = document.getElementById('payMsg');
+      if (!/^01[0-2,5]\d{8}$/.test(phone)) {
+        payMsg.style.color = '#ef4444';
+        payMsg.innerText = 'من فضلك أدخل رقم موبايل مصري صحيح (11 رقم).';
+        return;
+      }
+      payMsg.style.color = '#38bdf8';
+      payMsg.innerText = 'تم استلام طلب التحقق من رقم ' + phone + ' — في الخطوة القادمة هنربطه بالسيرفر للتأكيد التلقائي.';
+    }
+  </script>
+</body>
+</html>
