@@ -33,23 +33,28 @@
       background: var(--accent); color: #0b1120; border: none; padding: 9px 14px;
       border-radius: 10px; font-weight: bold; cursor: pointer; font-size: 0.9rem;
     }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-success { background: var(--success); color: #052e16; }
     .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
     .card {
       background: var(--card); border: 1px solid var(--border);
       border-radius: 14px; padding: 16px; margin-bottom: 16px;
     }
+    .input-field {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0b1120; color: var(--text); margin-top: 8px; font-size: 0.9rem;
+    }
     .video-wrap {
-      position: relative; background: #000; border-radius: 12px; overflow: hidden;
-      min-height: 220px; display: flex; align-items: center; justify-content: center;
+      background: #000; border-radius: 12px; overflow: hidden;
+      min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center;
       margin-top: 12px;
     }
     video { width: 100%; max-height: 360px; display: none; }
-    .subtitle-overlay {
-      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.78); color: #fff; padding: 6px 14px;
-      border-radius: 8px; font-size: 1rem; text-align: center; max-width: 90%;
-      display: none; pointer-events: none;
+    .subtitle-bar {
+      width: 100%; background: rgba(0, 0, 0, 0.9); color: #facc15;
+      padding: 10px 14px; font-size: 1.05rem; text-align: center;
+      min-height: 44px; display: none; border-top: 1px solid #334155;
+      line-height: 1.5;
     }
     .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
     .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
@@ -67,15 +72,11 @@
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
       padding: 20px; width: 100%; max-width: 420px;
     }
-    .modal-content input {
-      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
-      background: #0b1120; color: var(--text); margin: 10px 0; font-size: 1rem;
-    }
     .cash-box {
       background: #0b1120; border: 1px dashed var(--accent); padding: 12px;
       border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin: 10px 0;
     }
-    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+    .status { font-size: 0.85rem; color: var(--muted); margin-top: 8px; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -83,7 +84,7 @@
   <header>
     <div class="brand">
       <h1>مترجم الفيديو الذكي</h1>
-      <p>ترجمة مباشرة للفيديوهات والأفلام بالذكاء الاصطناعي (الدقيقة = 10 نقاط)</p>
+      <p>ترجمة مباشرة للفيديوهات بالذكاء الاصطناعي (الدقيقة = 10 نقاط)</p>
     </div>
     <div class="points-box">
       <span>رصيدك: <span class="points-num" id="pointsVal">100</span> نقطة</span>
@@ -92,19 +93,25 @@
   </header>
 
   <div class="card">
-    <h3>1. اختر فيديو أو فيلم للترجمة</h3>
-    <p class="status">يدعم MP4 وWebM — تحصل على 100 نقطة مجانية يومياً.</p>
+    <h3>إعداد مفتاح الذكاء الاصطناعي (للتجربة الآن)</h3>
+    <p class="status">أدخل مفتاح <b>Gemini API Key</b> الخاص بك (بيتحفظ في متصفحك فقط ومش بيترفع على GitHub):</p>
+    <input type="password" id="apiKeyInput" class="input-field" placeholder="AIzaSy...">
+  </div>
+
+  <div class="card">
+    <h3>1. اختر فيديو للترجمة</h3>
+    <p class="status">يدعم MP4 وWebM — للتجربة المباشرة من المتصفح اختر فيديو قصير (أقل من 18 ميجا).</p>
     <input type="file" id="videoInput" accept="video/*" style="margin-top:10px; color:#94a3b8;">
 
     <div class="video-wrap">
-      <span id="emptyMsg" style="color:#64748b;">ارفع فيديو من جهازك للبدء</span>
-      <video id="player" controls></video>
-      <div class="subtitle-overlay" id="subBox">جاري تجهيز الترجمة...</div>
+      <span id="emptyMsg" style="color:#64748b; padding: 20px;">ارفع فيديو من جهازك للبدء</span>
+      <video id="player" controls playsinline></video>
+      <div class="subtitle-bar" id="subBox"></div>
     </div>
 
     <div class="controls">
-      <button class="btn btn-success" onclick="startTranslation()">بدء الترجمة المباشرة (10 نقط/دقيقة)</button>
-      <button class="btn btn-outline" onclick="downloadSubtitles()">تحميل ملف الترجمة (SRT)</button>
+      <button class="btn btn-success" id="translateBtn" onclick="startTranslation()">بدء الترجمة الحقيقية بالذكاء الاصطناعي</button>
+      <button class="btn btn-outline" id="downloadBtn" onclick="downloadSubtitles()" disabled>تحميل ملف الترجمة (SRT)</button>
     </div>
     <p class="status" id="msg"></p>
   </div>
@@ -143,8 +150,8 @@
         <button class="btn" onclick="copyCash()">نسخ الرقم</button>
       </div>
       <label class="status">أدخل رقم المحفظة اللي حولت منه:</label>
-      <input type="tel" id="senderPhone" placeholder="مثال: 01012345678">
-      <div style="display:flex; gap:8px; margin-top:8px;">
+      <input type="tel" id="senderPhone" class="input-field" placeholder="مثال: 01012345678">
+      <div style="display:flex; gap:8px; margin-top:12px;">
         <button class="btn btn-success" style="flex:1;" onclick="verifyPayment()">تأكيد التحويل</button>
         <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
       </div>
@@ -155,6 +162,12 @@
   <script>
     const CASH_NUMBER = '010XXXXXXXX'; // غيّره لرقم فودافون كاش بتاعك
     document.getElementById('cashNumber').innerText = CASH_NUMBER;
+
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+    apiKeyInput.addEventListener('input', () => {
+      localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
+    });
 
     const today = new Date().toISOString().slice(0, 10);
     let points = parseInt(localStorage.getItem('ai_sub_points') || '0', 10);
@@ -176,50 +189,160 @@
     const emptyMsg = document.getElementById('emptyMsg');
     const subBox = document.getElementById('subBox');
     const msg = document.getElementById('msg');
+    const translateBtn = document.getElementById('translateBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    let currentFile = null;
+    let srtText = '';
+    let cues = [];
 
     videoInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      currentFile = file;
       player.src = URL.createObjectURL(file);
       player.style.display = 'block';
       emptyMsg.style.display = 'none';
-      msg.innerText = 'تم تحميل الفيديو جاهز للترجمة.';
+      subBox.style.display = 'none';
+      subBox.innerText = '';
+      cues = [];
+      srtText = '';
+      downloadBtn.disabled = true;
+      msg.innerText = 'تم تحميل الفيديو (' + (file.size / 1024 / 1024).toFixed(1) + ' ميجا).';
     });
 
-    function startTranslation() {
-      if (!player.src) {
-        msg.innerText = 'ارفع فيديو الأول قبل ما تبدأ الترجمة.';
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function toSeconds(ts) {
+      const m = ts.match(/(\d+):(\d+):(\d+)[,.](\d+)/);
+      if (!m) return 0;
+      return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000;
+    }
+
+    function parseSRT(text) {
+      const blocks = text.replace(/\r/g, '').trim().split(/\n\s*\n/);
+      const list = [];
+      for (const b of blocks) {
+        const lines = b.split('\n').map(l => l.trim()).filter(Boolean);
+        const timeLineIdx = lines.findIndex(l => l.includes('-->'));
+        if (timeLineIdx === -1) continue;
+        const [startStr, endStr] = lines[timeLineIdx].split('-->').map(s => s.trim());
+        const content = lines.slice(timeLineIdx + 1).join('\n');
+        if (content) {
+          list.push({ start: toSeconds(startStr), end: toSeconds(endStr), text: content });
+        }
+      }
+      return list;
+    }
+
+    player.addEventListener('timeupdate', () => {
+      if (!cues.length) return;
+      const t = player.currentTime;
+      const active = cues.find(c => t >= c.start && t <= c.end);
+      subBox.style.display = 'block';
+      subBox.innerText = active ? active.text : '';
+    });
+
+    async function startTranslation() {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        msg.style.color = '#ef4444';
+        msg.innerText = 'اكتب مفتاح Gemini API Key في المربع فوق الأول.';
+        return;
+      }
+      if (!currentFile) {
+        msg.style.color = '#ef4444';
+        msg.innerText = 'ارفع فيديو الأول.';
+        return;
+      }
+      if (currentFile.size > 18 * 1024 * 1024) {
+        msg.style.color = '#ef4444';
+        msg.innerText = 'الفيديو كبير على الترجمة المباشرة من المتصفح (الحد الأقصى حالياً 18 ميجا).';
         return;
       }
       if (points < 10) {
-        msg.innerText = 'رصيدك غير كافي (أقل من 10 نقط). اشحن باقة عشان تكمل.';
+        msg.style.color = '#ef4444';
+        msg.innerText = 'رصيدك غير كافي. اشحن باقة عشان تكمل.';
         openPlans();
         return;
       }
-      points -= 10;
-      localStorage.setItem('ai_sub_points', points);
-      updatePointsUI();
-      subBox.style.display = 'block';
-      subBox.innerText = 'مثال للترجمة المباشرة: هنا هتظهر الترجمة بالعربية وقت تشغيل الفيديو...';
-      player.play();
-      msg.innerText = 'تم خصم 10 نقط وبدأت الترجمة التجريبية.';
+
+      translateBtn.disabled = true;
+      msg.style.color = '#38bdf8';
+      msg.innerText = 'جاري تحليل الفيديو وترجمته بالذكاء الاصطناعي... استنى ثواني.';
+
+      try {
+        const base64Data = await fileToBase64(currentFile);
+        const prompt = 'استمع إلى الكلام في هذا الفيديو وترجمه بالكامل إلى اللغة العربية الطبيعية بصيغة SRT صحيحة فقط مع التوقيتات الدقيقة (00:00:00,000 --> 00:00:02,000). لا تكتب أي شرح أو مقدمات أو علامات ``` خارج ملف SRT.';
+
+        const url = `[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$){encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: currentFile.type || 'video/mp4', data: base64Data } }
+              ]
+            }]
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || 'حصل خطأ من السيرفر');
+        }
+
+        let output = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        output = output.replace(/```srt|```/gi, '').trim();
+
+        const parsed = parseSRT(output);
+        if (!parsed.length) {
+          throw new Error('الذكاء الاصطناعي مرجعش توقيتات SRT واضحة، جرب تاني.');
+        }
+
+        srtText = output;
+        cues = parsed;
+        downloadBtn.disabled = false;
+        subBox.style.display = 'block';
+
+        points = Math.max(0, points - 10);
+        localStorage.setItem('ai_sub_points', points);
+        updatePointsUI();
+
+        msg.style.color = '#22c55e';
+        msg.innerText = `تمت الترجمة بنجاح! (${cues.length} جملة) — شغّل الفيديو عشان تشوفها في المربع تحته.`;
+        player.currentTime = 0;
+        player.play().catch(() => {});
+      } catch (err) {
+        msg.style.color = '#ef4444';
+        msg.innerText = 'حصل خطأ: ' + err.message;
+      } finally {
+        translateBtn.disabled = false;
+      }
     }
 
     function downloadSubtitles() {
-      const srt = "1\n00:00:00,000 --> 00:00:04,000\nمرحباً بك في مترجم الفيديو الذكي\n";
-      const blob = new Blob([srt], { type: 'text/plain;charset=utf-8' });
+      if (!srtText) return;
+      const blob = new Blob([srtText], { type: 'text/plain;charset=utf-8' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'subtitles.srt';
+      a.download = 'translated-subtitles.srt';
       a.click();
     }
 
-    let selectedPlan = null;
     function openPlans() {
       document.getElementById('plansSection').scrollIntoView({ behavior: 'smooth' });
     }
-    function selectPlan(name, price, pts) {
-      selectedPlan = { name, price, pts };
+    function selectPlan(name, price) {
       document.getElementById('modalTitle').innerText = 'شحن ' + name;
       document.getElementById('modalPrice').innerText = price;
       document.getElementById('payMsg').innerText = '';
@@ -240,7 +363,7 @@
         return;
       }
       payMsg.style.color = '#38bdf8';
-      payMsg.innerText = 'تم استلام طلب التحقق من رقم ' + phone + ' — في الخطوة القادمة هنربطه بالسيرفر للتأكيد التلقائي.';
+      payMsg.innerText = 'تم استلام طلب التحقق من رقم ' + phone + ' — هنربطه بالسيرفر في الخطوة القادمة.';
     }
   </script>
 </body>
