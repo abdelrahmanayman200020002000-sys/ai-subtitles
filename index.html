@@ -282,7 +282,7 @@
         const base64Data = await fileToBase64(currentFile);
         const prompt = 'استمع إلى الكلام في هذا الفيديو وترجمه بالكامل إلى اللغة العربية الطبيعية بصيغة SRT صحيحة فقط مع التوقيتات الدقيقة (00:00:00,000 --> 00:00:02,000). لا تكتب أي شرح أو مقدمات أو علامات ``` خارج ملف SRT.';
 
-        const url = `[https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$](https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$){encodeURIComponent(apiKey)}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
