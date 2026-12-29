@@ -296,7 +296,7 @@
           })
         });
 
-        const data = await res.json();
+        const rawText = await res.text(); let data; try { data = JSON.parse(rawText); } catch (e) { throw new Error('حالة ' + res.status + ': ' + rawText.slice(0, 150)); }
         if (!res.ok) {
           throw new Error(data.error?.message || 'حصل خطأ من السيرفر');
         }
